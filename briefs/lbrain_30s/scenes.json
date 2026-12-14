@@ -1,0 +1,55 @@
+{
+  "name": "lbrain_30s",
+  "preset": "meta_reels_9x16",
+  "note": "無音クリップ。ナレーションとBGMはユーザー側で外付けする。1シーン=1カット（絵コンテの内部カット割りは採用せず）。",
+  "clip_seconds": 5.875,
+  "video_model": "MiniMax-Hailuo-02",
+  "resolution": "1080P",
+  "duration_param": 6,
+  "subject_reference": "assets/brand/consultant_male_2.jpg",
+  "image_style_suffix": "photorealistic, bright modern Japanese office, soft natural daylight, clean corporate look, vertical composition, no text, no lettering, no watermark, no logo, no signage, no numbers on screen",
+  "scenes": [
+    {
+      "id": "s1",
+      "keyframe": "assets/brand/kf_lbrain_s1.jpg",
+      "image_prompt": "medium close-up of a Japanese businessman in his 30s with glasses and a dark jacket, sitting at a desk and staring at his laptop screen with a tired worried expression, shoulders slumped, a large monitor behind him showing an abstract rising bar chart with no labels",
+      "motion_prompt": "he lets out a tired sigh and his shoulders drop, then he slowly raises both hands to his head and holds them against his temples, worried expression, very slow camera push-in, the abstract bar chart on the monitor behind him stays still, no text appears",
+      "overlays": []
+    },
+    {
+      "id": "s2",
+      "status": "未生成",
+      "note": "ナレーターが画面に登場して話す唯一のシーン。ユーザーの最終音声を受け取ってから MiniMax-H3 でリップシンク生成する。キーフレームは assets/brand/kf_consultant_female_4.jpg を使う。"
+    },
+    {
+      "id": "s3",
+      "keyframe": "assets/brand/kf_lbrain_s3.jpg",
+      "image_prompt": "a Japanese businessman in his 30s with glasses and a dark jacket smiling and tapping a large wall-mounted screen with one finger, the screen shows a simple abstract three-step diagram made only of blank rounded boxes and arrows in blue, completely wordless interface, waist-up framing",
+      "motion_prompt": "he taps the screen once with his index finger and smiles with satisfaction, the abstract boxes on the wall screen light up in sequence from left to right, very slow camera push-in, no text appears anywhere",
+      "overlays": [
+        { "text": "PoC 10万円", "x": 250, "y": 1160, "start": 0.3, "size": 42 },
+        { "text": "▶", "x": 455, "y": 1160, "start": 0.8, "size": 36 },
+        { "text": "部署展開", "x": 600, "y": 1160, "start": 1.0, "size": 42 },
+        { "text": "▶", "x": 760, "y": 1160, "start": 1.4, "size": 36 },
+        { "text": "全社展開", "x": 900, "y": 1160, "start": 1.6, "size": 42 },
+        { "text": "最短2週間・10万円からPoC検証", "x": 540, "y": 1285, "start": 2.2, "size": 50 }
+      ],
+      "overlay_note": "人物の顔を避けて下部（濃色のスーツ上）に配置している。セーフエリアは上250px / 下420px。"
+    },
+    {
+      "id": "s4",
+      "keyframe": "assets/brand/kf_lbrain_s4.jpg",
+      "image_prompt": "wide shot of a bright Japanese open-plan office with many employees working at desks on laptops at the same time, all screens showing abstract wordless chat interfaces, a Japanese businessman in his 30s with glasses and a dark jacket in the mid-ground",
+      "motion_prompt": "slow steady dolly to the right across the busy open-plan office, employees typing at their desks and looking at their screens, natural ambient movement, the man in the mid-ground keeps working calmly, no text appears anywhere",
+      "overlays": [],
+      "note": "人物参照を付けると構図が人物中心に寄り、指示した引きのワイドショットにならない。採用案も中景寄り。完全な引きが要るなら参照を外して生成する。"
+    },
+    {
+      "id": "s5",
+      "keyframe": "assets/brand/kf_lbrain_s5.jpg",
+      "image_prompt": "a Japanese businessman in his 30s with glasses and a dark jacket smiling confidently and pointing at a large monitor, the monitor shows an abstract pricing table made only of plain white column blocks and blank bars with no characters at all, completely wordless interface, waist-up framing",
+      "motion_prompt": "he points at the monitor with a confident smile and gives a small nod, very slow camera push-in, the abstract white interface on the monitor stays still, no text appears anywhere",
+      "overlays": []
+    }
+  ]
+}

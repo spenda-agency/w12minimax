@@ -89,12 +89,27 @@ def cmd_image(args) -> int:
     return 0
 
 
+def _video_dest(out: str | None, name: str, default_dir: Path) -> Path:
+    """`--out` をファイルにもディレクトリにも使えるようにする。
+
+    talk は `--out` をディレクトリとして扱うのに video はファイルパスとして
+    扱っていて、ディレクトリのつもりで渡すと拡張子なしのファイルができてしまう。
+    既存ディレクトリか、拡張子が無い指定はディレクトリとみなす。
+    """
+    if not out:
+        return default_dir / f"{name}.mp4"
+    path = Path(out)
+    if path.is_dir() or not path.suffix:
+        return path / f"{name}.mp4"
+    return path
+
+
 def cmd_video(args) -> int:
     client = make_client(args)
     resolution = args.resolution
     if args.preset and not args.resolution:
         resolution = get_preset(args.preset).video_resolution
-    dest = Path(args.out) if args.out else client.s.out_dir / "videos" / f"{args.name}.mp4"
+    dest = _video_dest(args.out, args.name, client.s.out_dir / "videos")
 
     if args.no_wait:
         task_id = video.submit(
@@ -436,7 +451,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-optimize", action="store_true")
     sp.add_argument("--no-wait", action="store_true", help="task_id だけ返して終了")
     sp.add_argument("--interval", type=int, default=10, help="ポーリング間隔(秒)")
-    sp.add_argument("--out", help="出力ファイルパス")
+    sp.add_argument("--out", help="出力先。ディレクトリを渡すと <name>.mp4 として保存")
     sp.add_argument("--force", action="store_true")
     sp.set_defaults(func=cmd_video)
 
