@@ -18,8 +18,14 @@
     },
     {
       "id": "s2",
-      "status": "未生成",
-      "note": "ナレーターが画面に登場して話す唯一のシーン。ユーザーの最終音声を受け取ってから MiniMax-H3 でリップシンク生成する。キーフレームは assets/brand/kf_consultant_female_4.jpg を使う。"
+      "model": "MiniMax-H3",
+      "keyframe": "assets/brand/kf_consultant_female_4.jpg",
+      "audio": "ユーザー提供（out/ 配下・リポジトリには入れない）",
+      "audio_seconds": 4.296,
+      "clip_seconds": 5.184,
+      "prompt": "a businesswoman in a business blazer stands in a bright modern office and speaks directly to the camera with a calm confident expression. she gives small reassuring nods while speaking and a gentle smile, both hands lightly clasped together in front of her body, minimal head movement, very slow camera push-in, no text appears anywhere",
+      "overlays": [],
+      "note": "ナレーターが画面に登場して話す唯一のシーン。口はユーザー提供の音声に同期している。音声を差し替えたらこのクリップも作り直しが必要。"
     },
     {
       "id": "s3",
@@ -27,12 +33,48 @@
       "image_prompt": "a Japanese businessman in his 30s with glasses and a dark jacket smiling and tapping a large wall-mounted screen with one finger, the screen shows a simple abstract three-step diagram made only of blank rounded boxes and arrows in blue, completely wordless interface, waist-up framing",
       "motion_prompt": "he taps the screen once with his index finger and smiles with satisfaction, the abstract boxes on the wall screen light up in sequence from left to right, very slow camera push-in, no text appears anywhere",
       "overlays": [
-        { "text": "PoC 10万円", "x": 250, "y": 1160, "start": 0.3, "size": 42 },
-        { "text": "▶", "x": 455, "y": 1160, "start": 0.8, "size": 36 },
-        { "text": "部署展開", "x": 600, "y": 1160, "start": 1.0, "size": 42 },
-        { "text": "▶", "x": 760, "y": 1160, "start": 1.4, "size": 36 },
-        { "text": "全社展開", "x": 900, "y": 1160, "start": 1.6, "size": 42 },
-        { "text": "最短2週間・10万円からPoC検証", "x": 540, "y": 1285, "start": 2.2, "size": 50 }
+        {
+          "text": "PoC 10万円",
+          "x": 250,
+          "y": 1160,
+          "start": 0.3,
+          "size": 42
+        },
+        {
+          "text": "▶",
+          "x": 455,
+          "y": 1160,
+          "start": 0.8,
+          "size": 36
+        },
+        {
+          "text": "部署展開",
+          "x": 600,
+          "y": 1160,
+          "start": 1.0,
+          "size": 42
+        },
+        {
+          "text": "▶",
+          "x": 760,
+          "y": 1160,
+          "start": 1.4,
+          "size": 36
+        },
+        {
+          "text": "全社展開",
+          "x": 900,
+          "y": 1160,
+          "start": 1.6,
+          "size": 42
+        },
+        {
+          "text": "最短2週間・10万円からPoC検証",
+          "x": 540,
+          "y": 1285,
+          "start": 2.2,
+          "size": 50
+        }
       ],
       "overlay_note": "人物の顔を避けて下部（濃色のスーツ上）に配置している。セーフエリアは上250px / 下420px。"
     },
@@ -51,5 +93,23 @@
       "motion_prompt": "he points at the monitor with a confident smile and gives a small nod, very slow camera push-in, the abstract white interface on the monitor stays still, no text appears anywhere",
       "overlays": []
     }
-  ]
+  ],
+  "timeline": {
+    "order": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5"
+    ],
+    "total_seconds": 28.63,
+    "offsets": {
+      "s1": 0.0,
+      "s2": 5.875,
+      "s3": 11.059,
+      "s4": 16.934,
+      "s5": 22.809
+    },
+    "note": "シーン2だけ H3 で尺が 5.184 秒。他4本は Hailuo-02 の実尺 5.875 秒。各クリップは実尺のまま連結している。"
+  }
 }
