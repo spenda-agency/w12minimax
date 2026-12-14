@@ -194,6 +194,35 @@ def write_srt(clips: list[ShotClip], dest: Path) -> Path:
     return dest
 
 
+# 日本語を焼き込むときに優先したいフォント。環境ごとに入っているものが違うため、
+# 見つかった順に使う。末尾の Unifont 系はビットマップ寄りで見栄えが悪いので最後。
+PREFERRED_JA_FONTS = (
+    "Noto Sans CJK JP",
+    "Hiragino Sans",
+    "Yu Gothic",
+    "IPAGothic",
+    "IPAPGothic",
+    "Noto Serif CJK JP",
+    "IPAMincho",
+)
+
+
+def _unescape_fc(name: str) -> str:
+    r"""fc-list はフォント名の記号をバックスラッシュで escape して出す。
+
+    例: `Unifont\-JP`。これをそのまま libass に渡すとフォントを解決できないので外す。
+    """
+    out, i = [], 0
+    while i < len(name):
+        if name[i] == "\\" and i + 1 < len(name):
+            out.append(name[i + 1])
+            i += 2
+        else:
+            out.append(name[i])
+            i += 1
+    return "".join(out)
+
+
 def ja_fonts() -> list[str]:
     """日本語グリフを持つフォント名の一覧。空なら字幕が空白で焼き込まれてしまう。"""
     if not shutil.which("fc-list"):
@@ -202,7 +231,7 @@ def ja_fonts() -> list[str]:
     names: list[str] = []
     for line in out.stdout.splitlines():
         for name in line.split(","):
-            name = name.strip()
+            name = _unescape_fc(name.strip())
             if name and name not in names:
                 names.append(name)
     return names
@@ -217,7 +246,7 @@ def pick_font(preferred: str | None = None) -> str:
     available = ja_fonts()
     if preferred and preferred in available:
         return preferred
-    for candidate in ("Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", "Noto Serif CJK JP"):
+    for candidate in PREFERRED_JA_FONTS:
         if candidate in available:
             return candidate
     return available[0] if available else (preferred or "sans-serif")
@@ -266,6 +295,73 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 f"Dialogue: 0,{_ass_time(t)},{_ass_time(t + c.seconds)},Caption,,0,0,0,,{text}"
             )
         t += c.seconds
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+    return dest
+
+
+@dataclass
+class Overlay:
+    """画面の任意の位置に出すテキスト。
+
+    生成AIに日本語を描かせると崩れるため、文字は必ずここで後載せする
+    （docs/ad-specs.md の方針）。
+    """
+
+    text: str
+    x: int                      # 基準点の座標（align で意味が変わる）
+    y: int
+    start: float = 0.0          # 表示開始（秒）
+    end: float = 9999.0         # 表示終了（秒）
+    size: int | None = None     # None なら preset から算出
+    align: int = 5              # ASS の numpad 配置。5=中央, 2=下中央, 8=上中央
+    bold: bool = True
+
+
+def write_ass_overlays(
+    items: list[Overlay],
+    dest: Path,
+    preset: Preset,
+    font: str | None = None,
+) -> Path:
+    """位置指定のテキストを ASS で書き出す。
+
+    `write_ass()` は画面下部の字幕専用なので、図のラベルのように
+    座標で置きたいテキストはこちらを使う。`burn_subtitles()` でそのまま焼ける。
+    """
+    font_name = pick_font(font)
+    default_size = max(28, round(preset.height / 30))
+    outline = max(2, round(default_size / 12))
+
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {preset.width}
+PlayResY: {preset.height}
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Overlay,{font_name},{default_size},&H00FFFFFF,&H000000FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+    lines = []
+    for item in items:
+        text = item.text.replace("\n", r"\N").replace("{", "(").replace("}", ")")
+        tags = f"\\an{item.align}\\pos({item.x},{item.y})"
+        if item.size:
+            tags += f"\\fs{item.size}"
+        if not item.bold:
+            tags += "\\b0"
+        lines.append(
+            f"Dialogue: 0,{_ass_time(item.start)},{_ass_time(item.end)},"
+            f"Overlay,,0,0,0,,{{{tags}}}{text}"
+        )
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")

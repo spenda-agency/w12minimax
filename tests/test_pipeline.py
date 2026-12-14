@@ -237,6 +237,55 @@ class TestTalkRecipe(unittest.TestCase):
             self.assertEqual(1, rc)
 
 
+class TestFontAndOverlay(unittest.TestCase):
+    """日本語の焼き込み。生成AIに文字を描かせない方針のため、ここが崩れると代替手段がない。"""
+
+    def test_fc_escapes_are_stripped(self):
+        self.assertEqual("Unifont-JP", assemble._unescape_fc(r"Unifont\-JP"))
+        self.assertEqual("My Font", assemble._unescape_fc(r"My\ Font"))
+        self.assertEqual("plain", assemble._unescape_fc("plain"))
+
+    @unittest.skipUnless(assemble.cjk_font_available(), "日本語フォント未インストール")
+    def test_picked_font_is_usable(self):
+        font = assemble.pick_font()
+        # エスケープが残っていると libass がフォントを解決できない
+        self.assertNotIn("\\", font)
+        # Unifont はビットマップ寄りで見栄えが悪いので、他があれば選ばれないこと
+        others = [f for f in assemble.ja_fonts() if not f.startswith("Unifont")]
+        if others:
+            self.assertFalse(font.startswith("Unifont"), f"選ばれたのは {font}")
+
+    def test_overlay_ass_carries_position_and_timing(self):
+        preset = get_preset("meta_reels_9x16")
+        items = [
+            assemble.Overlay("ステップ1", 240, 800, 0.0, 6.0),
+            assemble.Overlay("補足テキスト", 540, 1040, 1.5, 6.0, size=48, align=5),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            ass = assemble.write_ass_overlays(items, Path(td) / "o.ass", preset)
+            body = ass.read_text(encoding="utf-8")
+            self.assertIn(f"PlayResY: {preset.height}", body)
+            self.assertIn(r"\pos(240,800)", body)
+            self.assertIn(r"\fs48", body)
+            self.assertIn("0:00:01.50", body)
+            self.assertNotIn("\\\\", body)   # エスケープの二重化が起きていないこと
+
+    @unittest.skipUnless(HAS_FFMPEG and assemble.cjk_font_available(), "ffmpeg/フォント未準備")
+    def test_overlay_burns_without_changing_duration(self):
+        preset = get_preset("meta_reels_9x16")
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "bg.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "lavfi", "-i",
+                 f"color=c=black:s={preset.width}x{preset.height}:d=3,format=yuv420p",
+                 "-c:v", "libx264", "-r", "30", "-loglevel", "error", str(src)], check=True)
+            ass = assemble.write_ass_overlays(
+                [assemble.Overlay("日本語テスト", 540, 900, 0.0, 3.0)],
+                Path(td) / "o.ass", preset)
+            out = assemble.burn_subtitles(src, ass, Path(td) / "out.mp4")
+            self.assertAlmostEqual(3.0, assemble.probe_duration(out), delta=0.2)
+
+
 class TestDryRun(unittest.TestCase):
     """API キー無しでもリクエスト組み立てが通ることを確認する。"""
 
