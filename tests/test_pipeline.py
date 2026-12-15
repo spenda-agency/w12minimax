@@ -202,13 +202,31 @@ class TestSegmentedVoice(unittest.TestCase):
 class TestTalkRecipe(unittest.TestCase):
     """talk レシピ（制作条件の再現可能な保存）。"""
 
-    RECIPE = Path(__file__).resolve().parent.parent / "briefs/talk/consultant_female_4.json"
+    # main は共有コードだけを持つので、テストはプロジェクトのファイルに依存しない。
+    # レシピはここで組み立てる。
+    RECIPE = {
+        "name": "fixture",
+        "image": "assets/brand/kf_consultant_female_4.jpg",
+        "voice": "female_bright",
+        "segments": [
+            {"text": "集客支援、エーアイ", "pause_after": 0.05},
+            {"text": "と", "pause_after": 0.1},
+            {"text": "システム開発を、一貫して支援します。"},
+        ],
+        "prompt": "a businesswoman speaks to the camera, no text appears anywhere",
+        "preset": "meta_reels_9x16",
+        "resolution": "768P",
+        "trim_seconds": 6.45,
+    }
 
     def _run(self, extra: list[str]) -> str:
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            cli.main(["--dry-run", "talk", "--recipe", str(self.RECIPE)] + extra)
-        return buf.getvalue()
+        with tempfile.TemporaryDirectory() as td:
+            recipe = Path(td) / "recipe.json"
+            recipe.write_text(json.dumps(self.RECIPE, ensure_ascii=False), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                cli.main(["--dry-run", "talk", "--recipe", str(recipe)] + extra)
+            return buf.getvalue()
 
     def test_recipe_drives_tts_and_h3(self):
         with tempfile.TemporaryDirectory() as td:
