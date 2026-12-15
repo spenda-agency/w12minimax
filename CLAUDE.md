@@ -12,6 +12,54 @@
 3. 画の方向性が未確定なら、まず `--skip-video` でキーフレームだけ生成してユーザーに確認してもらう。
 4. 失敗・中断時は作り直さず `--resume`。編集のやり直しだけなら `assemble`。
 
+## ブランチとプロジェクトの分け方
+
+**1プロジェクト = 1ブランチ。`main` は共有物だけ。**
+
+```
+main                       共有コード・共有素材・横断ルール。プロジェクト固有のものは置かない
+├── project/lbrain         L-Brain 30秒広告
+├── project/mille-finance  Mille Finance 60秒
+└── project/<新規>         templates/project/ を project/ にコピーして開始
+```
+
+| | `main` にあるもの | プロジェクトブランチが足すもの |
+|---|---|---|
+| コード | `minimax_ads/` `bin/` `tests/` `scripts/` | **なし** |
+| 知見 | `docs/` `briefs/SCHEMA.md` `briefs/samples/` | なし |
+| 素材 | `assets/brand/`（複数プロジェクトで使う人物）`assets/bgm/` | `project/assets/`（そのプロジェクト専用） |
+| 仕様 | `templates/project/` | `project/PROJECT.md` `project/LEDGER.md` `project/*.json` |
+
+### 守らないと破綻するルール
+
+1. **プロジェクトブランチで共有コードを変更しない。**
+   `minimax_ads/` `docs/` `briefs/SCHEMA.md` `assets/brand/` を直したくなったら、
+   `main` から別ブランチを切ってそこで直し、`main` に入れてから各プロジェクトに降ろす。
+   これを破ると、別々のセッションが同じ機能を二度実装する。**実際に起きた**
+   （人物参照機能が `cast` と `subject_reference` として二重に実装された。
+   `shot_subject_reference()` のコメント参照）。
+
+2. **セッションの開始時に必ず `main` を取り込む。**
+   ```bash
+   git fetch origin && git merge origin/main
+   ```
+   長命ブランチなので `rebase` は使わない（他セッションが同じブランチを見ている）。
+
+3. **プロジェクト固有のものを `project/` の外に置かない。**
+   `briefs/` 直下や `scripts/` にプロジェクトのファイルを置くと、`main` に混ざる。
+
+4. **生成物はコミットしない。** `out/` は gitignore 対象で、
+   **コンテナが作り直されると消える**。納品物は外部ストレージに保存し、
+   場所と費用を `project/LEDGER.md` に記録する。
+
+### 新しいプロジェクトを始める
+
+```bash
+git fetch origin && git checkout -b project/<名前> origin/main
+mkdir -p project/assets && cp -r templates/project/* project/
+# project/PROJECT.md を埋めてからコミット
+```
+
 ## コマンド
 
 ```bash
@@ -32,6 +80,8 @@
 - **「しゃべる動画」は `talk`（MiniMax-H3）を使う。** `video`（Hailuo-02）は映像しか生成せず、
   音声を後乗せしても口は同期しない。話者動画で `video` を使ってはいけない。
 - **画像・動画の中に日本語テキストを生成させない。** プロンプトに `no text, no lettering, no watermark, no logo` を必ず入れる。文字は `caption` として ffmpeg で焼き込む。
+- **人物参照は `cast`（複数人を出し分け）と `subject_reference`（全カット同じ1人）の2方式がある。**
+  解決は `storyboard.py: shot_subject_reference()` の1か所に集約されている。**ここを複製しない。**
 - **縦型（9:16 / 4:5）は必ずキーフレーム経由。** 動画の比率は `first_frame_image` で決まる。T2V にすると 16:9 になる。
 - **image_prompt / motion_prompt は英語**、`caption` と `voiceover.script` は日本語。
 - 実在の人物・企業・ブランド・ロゴを想起させるプロンプトは使わない。
