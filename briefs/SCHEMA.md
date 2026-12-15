@@ -17,6 +17,7 @@
 | `resolution` | | プリセット値 | 動画解像度の上書き（`512P`/`768P`/`1080P`） |
 | `subtitles` | | `true` | 字幕を焼き込むか |
 | `font` | | 自動選択 | 字幕フォント名。無い場合は入っている日本語フォントに自動フォールバック |
+| `subject_reference` | | なし | 全カット共通の人物参照画像。顔を揃えたいときに指定（パス or URL） |
 | `voiceover` | | なし | ナレーション設定（下記） |
 | `bgm` | | なし | BGM 設定（下記） |
 
@@ -63,6 +64,19 @@
 | 併用不可 | `keyframe` 指定時は無視され、`use_keyframe: false` では使えません |
 | 一貫性 | **完全な同一性は保証されません。** 同一人物は2カットまでを推奨（超えると警告） |
 
+### `cast` と `subject_reference` の使い分け
+
+人物参照の指定方法は2つあり、**併存しています**。
+
+| 方式 | 書き方 | 向くケース |
+|---|---|---|
+| `cast`（辞書） | トップレベルに名前→画像、カットに `cast: "male"` | **複数人物を出し分ける**（L-Brain の男女など） |
+| `subject_reference`（単一） | トップレベルに画像パス1つ | **全カット同じ1人**（Mille Finance のような1人語り） |
+
+解決の優先順位は `shot.cast` → `shot.subject_reference` → `brief.subject_reference`。
+いずれも `use_subject_reference: false` のカットでは無効になります。
+実装は `minimax_ads/storyboard.py: shot_subject_reference()` の1か所に集約されています。
+
 > 動画生成APIに人物参照を直接渡せるのは `S2V-01` のみ（720P / 6秒固定、プロンプト追従が弱い）です。
 > 本ツールは既定でキーフレーム経由の方式を使います。
 
@@ -87,7 +101,9 @@
 | `caption` | | `""` | 焼き込む字幕。空なら字幕なし |
 | `keyframe` | | なし | 既存画像を使う場合のパス or URL（`image_prompt` より優先） |
 | `use_keyframe` | | `true` | `false` にすると画像を挟まず T2V。**縦型では非推奨** |
-| `cast` | | なし | トップレベル `cast` のキー。そのカットに登場させる人物 |
+| `cast` | | なし | トップレベル `cast` のキー。そのカットに登場させる人物（**最優先**） |
+| `subject_reference` | | なし | このカットだけ別の人物を参照する場合（`cast` 未指定のとき有効） |
+| `use_subject_reference` | | `true` | `false` でこのカットだけ人物参照を使わない。**手元だけのカットでは必ず `false`**（顔が入り込みます） |
 
 ※ `keyframe` を指定する場合は `image_prompt` 不要。
 
